@@ -16,10 +16,13 @@ import com.healthcare.helix.common.exception.InvalidRefreshTokenException;
 import com.healthcare.helix.common.exception.UserAlreadyExistsException;
 import com.healthcare.helix.common.security.JwtService;
 import com.healthcare.helix.common.security.UserPrincipal;
+import com.healthcare.helix.notification.dto.RegistrationEmailEvent;
 import com.healthcare.helix.userModule.service.UserProfileService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -44,15 +47,16 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserDetailsService userDetailsService;
     private final UserProfileService userProfileService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public RegisterResponse register(RegisterRequest request){
+    public RegisterResponse register(RegisterRequest request) {
         // Check if email already exists
-        if(repo.existsByEmail(request.getEmail())){
+        if (repo.existsByEmail(request.getEmail())) {
             throw new UserAlreadyExistsException("User already exists with email: " + request.getEmail());
         }
         // Check if mobile already exists
-        if(repo.existsByMobileNumber(request.getMobileNumber())){
+        if (repo.existsByMobileNumber(request.getMobileNumber())) {
             throw new UserAlreadyExistsException("Mobile number already registered:  " + request.getMobileNumber());
         }
         User user = User.builder()
@@ -60,15 +64,15 @@ public class AuthServiceImpl implements AuthService {
                 .mobileNumber(request.getMobileNumber())
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName()) // optional
-                .dateOfBirth(request.getDateOfBirth())//DD-MM-YYYY
-                .gender(request.getGender())//"M", "F", "O"
+                .dateOfBirth(request.getDateOfBirth())// DD-MM-YYYY
+                .gender(request.getGender())// "M", "F", "O"
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build();
 
         User savedUser = repo.save(user);
 
-
-        // Wiring User Profile Module Service and saving a basic profile in User Module DB
+        // Wiring User Profile Module Service and saving a basic profile in User Module
+        // DB
         userProfileService.createBasicProfile(
                 savedUser.getId(),
                 savedUser.getEmail(),
@@ -77,8 +81,17 @@ public class AuthServiceImpl implements AuthService {
                 savedUser.getFirstName(),
                 savedUser.getLastName(),
                 savedUser.getDateOfBirth(),
-                savedUser.getGender()
-        );
+                savedUser.getGender());
+
+        // Publish application event.
+        // EmailEventProducer will receive it AFTER transaction commit.
+        RegistrationEmailEvent emailEvent = RegistrationEmailEvent.create(
+                savedUser.getId(),
+                savedUser.getEmail(),
+                savedUser.getFirstName(),
+                savedUser.getLastName());
+
+        eventPublisher.publishEvent(emailEvent);
 
         return RegisterResponse.builder()
                 .userId(savedUser.getId())
@@ -86,27 +99,28 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-
     @Transactional /*
-    I'm using transactional here, because
-    I'm also saving refresh token in DB before sending response top user
-    So during save token in DB, if there is error then I
-     */
-    public LoginResponse login(LoginRequest loginRequest){
-        try{
+                    * I'm using transactional here, because
+                    * I'm also saving refresh token in DB before sending response top user
+                    * So during save token in DB, if there is error then I
+                    */
+    public LoginResponse login(LoginRequest loginRequest) {
+        try {
             // DEBUG 1: Fetch user manually
-            // UserPrincipal userPrincipal1 = (UserPrincipal) userDetailsService.loadUserByUsername(
-            //         loginRequest.getUsername());
+            // UserPrincipal userPrincipal1 = (UserPrincipal)
+            // userDetailsService.loadUserByUsername(
+            // loginRequest.getUsername());
             // // DEBUG 2: Check password manually
             // boolean matches = passwordEncoder.matches(
-            //         loginRequest.getPassword(),
-            //         userPrincipal1.getPassword());
+            // loginRequest.getPassword(),
+            // userPrincipal1.getPassword());
 
             // log.warn("Password matching result: {}", matches);
 
             /* Step 1: User email + password authenticate */
             Authentication authentication = authenticationManager
-                    .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+                    .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(),
+                            loginRequest.getPassword()));
             /* Step 2: After Authentication successful, finding UserPrincipal */
             UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
             /* Step 3: Generating JWT Token Here */
@@ -123,35 +137,36 @@ public class AuthServiceImpl implements AuthService {
                     "Bearer",
                     900L, // 15 minutes in seconds
                     userPrincipal.getRole(),
-                    userPrincipal.getUserId()
-            );
-        }catch (BadCredentialsException e){
+                    userPrincipal.getUserId());
+        } catch (BadCredentialsException e) {
             throw new InvalidCredentialsException("Invalid Username or Password, Please try again.");
         }
     }
 
-    public void saveRefreshTokenInDB(String refreshToken, UUID userId){
+    public void saveRefreshTokenInDB(String refreshToken, UUID userId) {
         RefreshTokenEntity token = new RefreshTokenEntity();
         token.setToken(refreshToken);
         token.setUserId(userId);
 
-        Date expiry  = jwtService.extractExpiration(refreshToken);
+        Date expiry = jwtService.extractExpiration(refreshToken);
         token.setExpiryDate(expiry.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
         refreshTokenRepository.save(token);
     }
 
-    public RefreshTokenResponse refreshTokenFromRequest(RefreshTokenRequest request){
+    public RefreshTokenResponse refreshTokenFromRequest(RefreshTokenRequest request) {
         String refreshToken = request.getRefreshToken();
 
         /* Checking if refresh token is valid */
-        if(!jwtService.isTokenValid(refreshToken)) throw new InvalidRefreshTokenException("Invalid refresh token");
+        if (!jwtService.isTokenValid(refreshToken))
+            throw new InvalidRefreshTokenException("Invalid refresh token");
 
         /* Checking if refresh token exist in DB */
         RefreshTokenEntity tokenEntity = refreshTokenRepository.findByToken(refreshToken)
                 .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token not found"));
 
         /* Checking if refresh token is revoked */
-        if(tokenEntity.isRevoked()) throw new InvalidRefreshTokenException("Refresh token has been revoked");
+        if (tokenEntity.isRevoked())
+            throw new InvalidRefreshTokenException("Refresh token has been revoked");
 
         /* Generating new Access token and returning */
         String username = jwtService.extractUsernameFromToken(refreshToken);
