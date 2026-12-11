@@ -28,7 +28,8 @@ RUN addgroup --system spring && adduser --system --ingroup spring spring
 USER spring:spring
 
 # Copy only the built jar from the build stage (keeps final image small)
-COPY --from=build /app/target/*.jar app.jar
+# COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/target/helix-health-platform-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 4001
 

@@ -94,13 +94,21 @@ public class AuthServiceImpl implements AuthService {
      */
     public LoginResponse login(LoginRequest loginRequest){
         try{
+            // DEBUG 1: Fetch user manually
+            // UserPrincipal userPrincipal1 = (UserPrincipal) userDetailsService.loadUserByUsername(
+            //         loginRequest.getUsername());
+            // // DEBUG 2: Check password manually
+            // boolean matches = passwordEncoder.matches(
+            //         loginRequest.getPassword(),
+            //         userPrincipal1.getPassword());
+
+            // log.warn("Password matching result: {}", matches);
+
             /* Step 1: User email + password authenticate */
             Authentication authentication = authenticationManager
                     .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
-
             /* Step 2: After Authentication successful, finding UserPrincipal */
             UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-
             /* Step 3: Generating JWT Token Here */
             String accessToken = jwtService.generateAccessToken(userPrincipal);
             String refreshToken = jwtService.generateRefreshToken(userPrincipal);
