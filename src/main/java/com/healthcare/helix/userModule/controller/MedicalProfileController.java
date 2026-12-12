@@ -28,7 +28,7 @@ public class MedicalProfileController {
     public ResponseEntity<MedicalProfileResponse> updateMyMedicalProfile(
             Authentication authentication,
             @Valid @RequestBody MedicalProfileRequest request) {
-
+        System.out.println("=====MC Controller===>> "+ request);
         UUID userId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(medicalProfileService.updateMyMedicalProfile(userId, request));
     }
