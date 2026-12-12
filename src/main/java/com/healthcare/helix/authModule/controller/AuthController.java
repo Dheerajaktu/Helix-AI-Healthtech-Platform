@@ -37,7 +37,8 @@ public class AuthController {
     }
 
     @PostMapping("/refresh-token")
-    public RefreshTokenResponse refreshToken(RefreshTokenRequest request) {
+    public RefreshTokenResponse refreshToken(@RequestBody RefreshTokenRequest request) {
+        System.out.println("===Controller Refresh===>> "+ request);
         return authService.refreshTokenFromRequest(request);
     }
 

@@ -43,7 +43,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         return mapToResponse(saved);
     }
 
-    @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+//     @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+    @Transactional
     public List<DepartmentResponse> getAllDepartments() {
 
         return departmentRepository.findAll()
@@ -52,7 +53,8 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .toList();
     }
 
-    @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+//     @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+    @Transactional
     public DepartmentResponse getDepartmentById(Long departmentId) {
 
         DepartmentEntity department = departmentRepository
@@ -63,7 +65,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         return mapToResponse(department);
     }
 
-    @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+//     @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+   @Transactional
     public List<DepartmentResponse> getDepartmentsByHospital(
             Integer hospitalId) {
 

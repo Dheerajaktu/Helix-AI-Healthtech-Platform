@@ -155,7 +155,7 @@ public class AuthServiceImpl implements AuthService {
 
     public RefreshTokenResponse refreshTokenFromRequest(RefreshTokenRequest request) {
         String refreshToken = request.getRefreshToken();
-
+        log.warn("====RefreshToken===>> "+ refreshToken + " ==> request==> "+ request);
         /* Checking if refresh token is valid */
         if (!jwtService.isTokenValid(refreshToken))
             throw new InvalidRefreshTokenException("Invalid refresh token");

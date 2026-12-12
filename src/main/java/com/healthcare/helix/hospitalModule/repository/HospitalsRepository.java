@@ -10,6 +10,12 @@ import com.healthcare.helix.hospitalModule.entity.HospitalsEntity;
 @Repository
 public interface HospitalsRepository extends JpaRepository<HospitalsEntity, Integer>{
 
+    // Exact match, case-insensitive
     List<HospitalsEntity> findByCityIgnoreCase(String city);
 
+    // Partial match, case-insensitive
+    List<HospitalsEntity> findByCityContainingIgnoreCase(String city);
+    
+
+    
 }

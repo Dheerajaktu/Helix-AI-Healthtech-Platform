@@ -13,13 +13,13 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(transactionManager = "mysqlTransactionManager")
+@Transactional
 public class HospitalsServiceImpl implements HospitalsService {
 
     private final HospitalsRepository hospitalsRepository;
 
     @Override
-    @Transactional(readOnly = true, transactionManager = "mysqlTransactionManager")
+    @Transactional
     public List<HospitalsEntity> getAllHospitalsByCity(String city) {
 
         if (city == null || city.isBlank()) {
@@ -27,6 +27,16 @@ public class HospitalsServiceImpl implements HospitalsService {
         }
 
         return hospitalsRepository.findByCityIgnoreCase(city.trim());
+    }
+
+    @Override
+    public List<HospitalsEntity> searchHospitalsByCity(String city) {
+
+        if (city == null || city.isBlank()) {
+            throw new IllegalArgumentException("City name cannot be empty");
+        }
+
+        return hospitalsRepository.findByCityContainingIgnoreCase(city.trim());
     }
 
 }

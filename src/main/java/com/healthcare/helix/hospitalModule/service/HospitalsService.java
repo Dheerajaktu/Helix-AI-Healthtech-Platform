@@ -8,5 +8,9 @@ public interface HospitalsService {
 
         List<HospitalsEntity> getAllHospitalsByCity(String city);
 
+        List<HospitalsEntity> searchHospitalsByCity(String city);
+
+        
+
 
 }

@@ -3,17 +3,20 @@ spring:
   application:
     name: Helix-AI-Health-Platform
 
-  # Primary Database - PostgreSQL
+  # PRIMARY DATABASE - MYSQL
   datasource:
-    url: jdbc:postgresql://localhost:5432/pg_helix_dev_db
-    username: pgroot
-    password: Root.pg@123
+    url: jdbc:mysql://localhost:3306/mysql_helix_dev_db
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
-  # PostgreSQL JPA Configuration
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
 
   # SMTP MAIL
   mail:
@@ -41,15 +44,6 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         "[spring.json.trusted.packages]": "com.healthcare.helix.notification.dto"
-
-# Secondary Database - MySQL
-app:
-  datasource:
-    mysql:
-      url: jdbc:mysql://localhost:3306/mysql_helix_dev_db
-      username: ${MYSQL_USER}
-      password: ${MYSQL_PASSWORD}
-      driver-class-name: com.mysql.cj.jdbc.Driver
 
 # LOGGING
 logging:

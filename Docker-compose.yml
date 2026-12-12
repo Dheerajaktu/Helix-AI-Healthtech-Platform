@@ -1,20 +1,20 @@
+
 version: "3.9"
 
 services:
-  postgres:
-    image: postgres:16
-    container_name: helix-postgres
+  mysql:
+    image: mysql:8.0
+    container_name: helix-mysql
     restart: unless-stopped
     environment:
-      POSTGRES_DB: pg_helix_dev_db
-      POSTGRES_USER: pgroot
-      POSTGRES_PASSWORD: Root.pg@123
+      MYSQL_DATABASE: mysql_helix_dev_db
+      MYSQL_ROOT_PASSWORD: Root.pg@123
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - helix-postgres-data:/var/lib/postgresql/data
+      - helix-mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pgroot -d pg_helix_dev_db"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pRoot@123"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,16 +26,16 @@ services:
     container_name: helix-health-platform
     restart: unless-stopped
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pg_helix_dev_db
-      SPRING_DATASOURCE_USERNAME: pgroot
-      SPRING_DATASOURCE_PASSWORD: Root.pg@123
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/mysql_helix_dev_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Root@123
       JWT_SECRET: ${JWT_SECRET:-this-is-a-temporary-dev-secret-key-must-be-at-least-64-bytes-long-for-hs512-algorithm}
     ports:
       - "4001:4001"
 
 volumes:
-  helix-postgres-data:
+  helix-mysql-data:
