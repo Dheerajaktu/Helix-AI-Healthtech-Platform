@@ -1,6 +1,6 @@
 ### 1 - Start Kakfa in local 
 ```
-1 - start: bin/kafka-server-start.sh config/kraft/reconfig-server.properties
+1 - start: cd ~/Kafka && bin/kafka-server-start.sh config/kraft/reconfig-server.properties
 2 - verify: nc -vz localhost 9092
 3 - Note: We can create local kakfa topic using this command 
 kafka-topics.sh --create \
