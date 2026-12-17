@@ -12,6 +12,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.PostMapping;
+
 
 @RestController
 @RequestMapping("/api/v1/documents")
@@ -53,4 +55,5 @@ public class DocumentController {
         documentService.deleteDocument(userId, documentId);
         return ResponseEntity.noContent().build();
     }
+    
 }

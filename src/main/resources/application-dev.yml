@@ -44,6 +44,10 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         "[spring.json.trusted.packages]": "com.healthcare.helix.notification.dto"
+    listener: 
+      auto-startup: false
+    admin:
+      auto-startup: false
 
 # LOGGING
 logging:
@@ -69,3 +73,15 @@ cloudflare:
     access-key: ${R2_ACCESS_KEY}
     secret-key: ${R2_SECRET_KEY}
     bucket-name: helix-health-documents
+
+# AI CONFIGURATION
+helix:
+  ai:
+    provider: gemini
+    fallback-enabled: true
+    models:
+      gemini:
+        name: ${GEMINI_MODEL}
+      ollama:
+        name: ${OLLAMA_MODEL:qwen3:1.7b}
+        base-url: ${OLLAMA_URL:http://localhost:11434}
